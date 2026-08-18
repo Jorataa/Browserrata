@@ -1,0 +1,27 @@
+FROM mcr.microsoft.com/playwright:v1.44.0-jammy AS base
+
+WORKDIR /app
+
+# Copy root and package descriptors
+COPY package*.json ./
+COPY packages/shared/package*.json ./packages/shared/
+COPY apps/server/package*.json ./apps/server/
+
+# Install dependencies
+RUN npm install
+
+# Copy source code
+COPY packages/shared ./packages/shared
+COPY apps/server ./apps/server
+
+# Build shared and server
+RUN npm run build:shared
+RUN npm run build:server
+
+EXPOSE 3001
+
+ENV NODE_ENV=production
+ENV PORT=3001
+ENV HOST=0.0.0.0
+
+CMD ["npm", "run", "start:server"]

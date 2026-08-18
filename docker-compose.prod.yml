@@ -1,0 +1,113 @@
+version: '3.8'
+
+services:
+  # ==========================================
+  # HTTPS Reverse Proxy (Automatic TLS + WSS)
+  # ==========================================
+  proxy:
+    image: caddy:2.8-alpine
+    container_name: browserrata-proxy
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+    environment:
+      - DOMAIN=${DOMAIN:-localhost}
+      - ACME_EMAIL=${ACME_EMAIL:-admin@example.com}
+    volumes:
+      - ./docker/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+      - caddy-config:/config
+    depends_on:
+      web:
+        condition: service_healthy
+      browser-worker:
+        condition: service_healthy
+    networks:
+      - browserrata-net
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "10m"
+        max-file: "5"
+
+  # ==========================================
+  # Next.js Frontend UI
+  # ==========================================
+  web:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile.web
+    container_name: browserrata-web
+    restart: unless-stopped
+    environment:
+      - NODE_ENV=production
+      - PORT=3000
+      - NEXT_PUBLIC_WS_URL=${NEXT_PUBLIC_WS_URL:-}
+      - NEXT_PUBLIC_API_URL=${NEXT_PUBLIC_API_URL:-}
+    depends_on:
+      browser-worker:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "node", "-e", "require('http').get('http://127.0.0.1:3000/', (r) => process.exit(r.statusCode === 200 ? 0 : 1)).on('error', () => process.exit(1))"]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+      start_period: 20s
+    networks:
+      - browserrata-net
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "10m"
+        max-file: "5"
+
+  # ==========================================
+  # Playwright Chromium Worker & Session Engine
+  # ==========================================
+  browser-worker:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile.server
+    container_name: browserrata-worker
+    restart: unless-stopped
+    environment:
+      - PORT=3001
+      - HOST=0.0.0.0
+      - NODE_ENV=production
+      - DATA_DIR=/data
+      - MAX_SESSIONS=${MAX_SESSIONS:-10}
+      - SESSION_DURATION_MS=${SESSION_DURATION_MS:-0}
+      - SESSION_IDLE_TIMEOUT_MS=${SESSION_IDLE_TIMEOUT_MS:-1800000}
+      - ALLOW_PRIVATE_NETWORKS=${ALLOW_PRIVATE_NETWORKS:-false}
+      - SCREENCAST_QUALITY=${SCREENCAST_QUALITY:-75}
+      - HEADLESS=true
+    volumes:
+      # Persistent host volume for browser profiles, history, bookmarks & storage
+      - ${DATA_PATH:-./data}:/data
+    shm_size: '2gb'
+    security_opt:
+      - seccomp=unconfined
+    cap_add:
+      - SYS_ADMIN
+    healthcheck:
+      test: ["CMD", "node", "-e", "require('http').get('http://127.0.0.1:3001/health', (r) => process.exit(r.statusCode === 200 ? 0 : 1)).on('error', () => process.exit(1))"]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+      start_period: 15s
+    networks:
+      - browserrata-net
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "10m"
+        max-file: "5"
+
+networks:
+  browserrata-net:
+    driver: bridge
+
+volumes:
+  caddy-data:
+  caddy-config:

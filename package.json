@@ -1,0 +1,27 @@
+{
+  "name": "browserrata-monorepo",
+  "version": "1.0.0",
+  "private": true,
+  "workspaces": [
+    "packages/*",
+    "apps/*"
+  ],
+  "scripts": {
+    "dev": "npm run dev --workspaces --if-present",
+    "dev:server": "npm run dev --workspace=@browserrata/server",
+    "dev:web": "npm run dev --workspace=@browserrata/web",
+    "build": "npm run build --workspaces --if-present",
+    "build:shared": "npm run build --workspace=@browserrata/shared",
+    "build:server": "npm run build --workspace=@browserrata/server",
+    "build:web": "npm run build --workspace=@browserrata/web",
+    "start:server": "npm run start --workspace=@browserrata/server",
+    "start:web": "npm run start --workspace=@browserrata/web",
+    "test": "npm run test --workspaces --if-present",
+    "test:server": "npm run test --workspace=@browserrata/server",
+    "test:e2e": "npm run test:e2e --workspace=@browserrata/server",
+    "lint": "npm run lint --workspaces --if-present"
+  },
+  "devDependencies": {
+    "typescript": "^5.4.5"
+  }
+}

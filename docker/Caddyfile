@@ -1,0 +1,79 @@
+{
+    # Global options
+    admin off
+    email {$ACME_EMAIL:admin@example.com}
+}
+
+# Production Domain / Hostname
+{$DOMAIN:localhost} {
+    # Automatic TLS or self-signed internal if localhost
+    tls {$ACME_EMAIL:internal}
+
+    # Security Headers
+    header {
+        Strict-Transport-Security "max-age=31536000; includeSubDomains; preload"
+        X-Content-Type-Options "nosniff"
+        X-Frame-Options "SAMEORIGIN"
+        Referrer-Policy "strict-origin-when-cross-origin"
+        Permissions-Policy "camera=(), microphone=(), geolocation=()"
+        -Server
+    }
+
+    # Compression
+    encode zstd gzip
+
+    # WebSocket Proxy for Remote Browser Screencast & Input Relay
+    @websocket {
+        header Connection *Upgrade*
+        header Upgrade websocket
+    }
+    handle @websocket {
+        reverse_proxy browser-worker:3001 {
+            header_up Host {host}
+            header_up X-Real-IP {remote_host}
+            header_up X-Forwarded-For {remote_host}
+            header_up X-Forwarded-Proto {scheme}
+        }
+    }
+
+    # Backend API routes
+    handle /api/* {
+        reverse_proxy browser-worker:3001 {
+            header_up Host {host}
+            header_up X-Real-IP {remote_host}
+            header_up X-Forwarded-For {remote_host}
+            header_up X-Forwarded-Proto {scheme}
+        }
+    }
+
+    # Backend Health Check
+    handle /health {
+        reverse_proxy browser-worker:3001
+    }
+
+    # WebSocket endpoint explicit path
+    handle /ws {
+        reverse_proxy browser-worker:3001 {
+            header_up Host {host}
+            header_up X-Real-IP {remote_host}
+            header_up X-Forwarded-For {remote_host}
+            header_up X-Forwarded-Proto {scheme}
+        }
+    }
+
+    # Next.js Frontend Web Application (Default)
+    handle {
+        reverse_proxy web:3000 {
+            header_up Host {host}
+            header_up X-Real-IP {remote_host}
+            header_up X-Forwarded-For {remote_host}
+            header_up X-Forwarded-Proto {scheme}
+        }
+    }
+
+    # Logging
+    log {
+        output stdout
+        format json
+    }
+}

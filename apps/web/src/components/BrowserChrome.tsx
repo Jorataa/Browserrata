@@ -14,6 +14,11 @@ import {
   Minimize2,
   History,
   Bookmark as BookmarkIcon,
+  Upload,
+  Clipboard,
+  Server,
+  LogOut,
+  Activity,
 } from 'lucide-react';
 import { Bookmark, NavigationState, SessionInfo, SessionStatus, ViewportSize, normalizeUrl } from '@browserrata/shared';
 import { RESOLUTION_PRESETS } from '../lib/constants';
@@ -37,6 +42,7 @@ interface BrowserChromeProps {
   onOpenUploadModal?: () => void;
   onOpenHistoryModal?: () => void;
   onOpenBookmarksModal?: () => void;
+  onOpenServerSettings?: () => void;
   onToggleFullscreen?: () => void;
 }
 
@@ -45,14 +51,20 @@ export function BrowserChrome({
   sessionInfo,
   status,
   bookmarks,
+  fps = 0,
+  latencyMs = 0,
   onNavigate,
   onBack,
   onForward,
   onReload,
   onToggleBookmark,
   onSetViewport,
+  onEndSession,
+  onOpenPasteModal,
+  onOpenUploadModal,
   onOpenHistoryModal,
   onOpenBookmarksModal,
+  onOpenServerSettings,
   onToggleFullscreen,
 }: BrowserChromeProps) {
   const [inputUrl, setInputUrl] = useState(navigation.url || '');
@@ -94,6 +106,7 @@ export function BrowserChrome({
   const isSecure = navigation.url?.startsWith('https://');
   const isBookmarked = navigation.isBookmarked || sessionInfo?.isBookmarked;
   const isDisconnected = status === 'disconnected' || status === 'terminated';
+  const isConnected = status === 'ready' || status === 'active' || status === 'navigating' || status === 'idle';
 
   return (
     <header className="bg-white border-b border-border select-none shrink-0 z-10">
@@ -106,7 +119,7 @@ export function BrowserChrome({
             disabled={!navigation.canGoBack || isDisconnected}
             title="Back"
             aria-label="Back"
-            className="p-1.5 rounded text-content-secondary hover:text-content hover:bg-surface-100 disabled:opacity-25 disabled:cursor-not-allowed disabled:hover:bg-transparent transition-colors"
+            className="p-1.5 rounded-md text-content-secondary hover:text-content hover:bg-surface-100 disabled:opacity-30 disabled:cursor-not-allowed disabled:hover:bg-transparent transition-colors"
           >
             <ArrowLeft className="w-4 h-4" />
           </button>
@@ -115,7 +128,7 @@ export function BrowserChrome({
             disabled={!navigation.canGoForward || isDisconnected}
             title="Forward"
             aria-label="Forward"
-            className="p-1.5 rounded text-content-secondary hover:text-content hover:bg-surface-100 disabled:opacity-25 disabled:cursor-not-allowed disabled:hover:bg-transparent transition-colors"
+            className="p-1.5 rounded-md text-content-secondary hover:text-content hover:bg-surface-100 disabled:opacity-30 disabled:cursor-not-allowed disabled:hover:bg-transparent transition-colors"
           >
             <ArrowRight className="w-4 h-4" />
           </button>
@@ -124,7 +137,7 @@ export function BrowserChrome({
             disabled={isDisconnected}
             title={navigation.isLoading ? 'Stop' : 'Reload'}
             aria-label="Reload"
-            className="p-1.5 rounded text-content-secondary hover:text-content hover:bg-surface-100 disabled:opacity-25 disabled:cursor-not-allowed disabled:hover:bg-transparent transition-colors"
+            className="p-1.5 rounded-md text-content-secondary hover:text-content hover:bg-surface-100 disabled:opacity-30 disabled:cursor-not-allowed disabled:hover:bg-transparent transition-colors"
           >
             <RotateCw
               className={`w-4 h-4 ${navigation.isLoading ? 'animate-spin text-accent-blue' : ''}`}
@@ -133,12 +146,12 @@ export function BrowserChrome({
         </div>
 
         {/* Address Bar Form */}
-        <form onSubmit={handleSubmit} className="flex-1 relative flex items-center">
+        <form onSubmit={handleSubmit} className="flex-1 relative flex items-center min-w-[200px]">
           <div className="absolute left-2.5 flex items-center pointer-events-none text-content-secondary">
             {isSecure ? (
               <Lock className="w-3.5 h-3.5 text-emerald-600" />
             ) : (
-              <Globe className="w-3.5 h-3.5 text-content-secondary" />
+              <Globe className="w-3.5 h-3.5 text-content-muted" />
             )}
           </div>
 
@@ -150,7 +163,7 @@ export function BrowserChrome({
             placeholder="Enter website address (e.g. google.com, wikipedia.org)..."
             spellCheck={false}
             autoComplete="off"
-            className="w-full bg-surface-50 hover:bg-white focus:bg-white text-content text-[13px] pl-8 pr-24 py-1.5 rounded border border-border focus:border-accent-blue focus:ring-1 focus:ring-accent-blue focus:outline-none transition-colors font-mono placeholder:text-content-muted placeholder:font-sans"
+            className="w-full bg-surface-50 hover:bg-white focus:bg-white text-content text-[13px] pl-8 pr-24 py-1.5 rounded-lg border border-border focus:border-accent-blue focus:ring-1 focus:ring-accent-blue/30 focus:outline-none transition-colors font-mono placeholder:text-content-muted placeholder:font-sans"
           />
 
           {/* Action icons in Address Bar */}
@@ -162,11 +175,11 @@ export function BrowserChrome({
                   type="button"
                   onClick={onToggleBookmark}
                   title={isBookmarked ? 'Bookmarked' : 'Bookmark this page'}
-                  className="p-1 text-content-secondary hover:text-amber-500 hover:bg-surface-100 rounded transition-colors"
+                  className="p-1 text-content-muted hover:text-amber-500 hover:bg-surface-100 rounded transition-colors"
                 >
                   <Star
                     className={`w-3.5 h-3.5 ${
-                      isBookmarked ? 'text-amber-500 fill-amber-500' : 'text-content-secondary'
+                      isBookmarked ? 'text-amber-500 fill-amber-500' : 'text-content-muted'
                     }`}
                   />
                 </button>
@@ -176,7 +189,7 @@ export function BrowserChrome({
                   type="button"
                   onClick={handleCopyUrl}
                   title="Copy URL"
-                  className="p-1 text-content-secondary hover:text-content hover:bg-surface-100 rounded transition-colors"
+                  className="p-1 text-content-muted hover:text-content hover:bg-surface-100 rounded transition-colors"
                 >
                   {copied ? (
                     <Check className="w-3.5 h-3.5 text-emerald-600" />
@@ -190,7 +203,7 @@ export function BrowserChrome({
             <button
               type="submit"
               disabled={isDisconnected || !inputUrl.trim()}
-              className="px-2.5 py-1 bg-accent hover:bg-accent-hover disabled:bg-surface-200 disabled:text-content-muted text-white rounded text-xs font-medium transition-colors"
+              className="px-2.5 py-1 bg-accent-blue hover:bg-blue-700 disabled:bg-surface-200 disabled:text-content-muted text-white rounded-md text-xs font-medium transition-colors"
             >
               Go
             </button>
@@ -198,13 +211,13 @@ export function BrowserChrome({
 
           {/* Loading Progress Bar */}
           {navigation.isLoading && (
-            <div className="absolute bottom-0 left-0 right-0 h-[2px] bg-accent-blue/80 overflow-hidden">
+            <div className="absolute bottom-0 left-0 right-0 h-[2px] bg-accent-blue/80 overflow-hidden rounded-b">
               <div className="h-full bg-accent-blue animate-pulse w-full" />
             </div>
           )}
         </form>
 
-        {/* Minimal Utilities */}
+        {/* Toolbar Utilities */}
         <div className="flex items-center gap-1 text-content-secondary">
           {/* Resolution Selector */}
           <select
@@ -219,7 +232,7 @@ export function BrowserChrome({
             }}
             title="Viewport Resolution"
             aria-label="Viewport Resolution"
-            className="bg-surface-50 text-content text-xs py-1 px-2 rounded border border-border hover:border-border-strong focus:outline-none focus:border-accent-blue"
+            className="bg-surface-50 text-content text-xs py-1.5 px-2 rounded-md border border-border hover:border-border-strong focus:outline-none focus:border-accent-blue hidden sm:block font-mono"
           >
             {RESOLUTION_PRESETS.map((preset) => (
               <option
@@ -231,13 +244,37 @@ export function BrowserChrome({
             ))}
           </select>
 
+          {/* Paste Text Input Modal */}
+          {onOpenPasteModal && (
+            <button
+              onClick={onOpenPasteModal}
+              title="Paste Text to Remote Browser"
+              aria-label="Paste Text"
+              className="p-1.5 rounded-md hover:bg-surface-100 hover:text-content transition-colors"
+            >
+              <Clipboard className="w-4 h-4" />
+            </button>
+          )}
+
+          {/* File Upload Modal */}
+          {onOpenUploadModal && (
+            <button
+              onClick={onOpenUploadModal}
+              title="Upload File or Picture to Browser"
+              aria-label="Upload File"
+              className="p-1.5 rounded-md hover:bg-surface-100 hover:text-content transition-colors"
+            >
+              <Upload className="w-4 h-4" />
+            </button>
+          )}
+
           {/* Bookmarks */}
           {onOpenBookmarksModal && (
             <button
               onClick={onOpenBookmarksModal}
               title="Bookmarks"
               aria-label="Bookmarks"
-              className="p-1.5 rounded hover:bg-surface-100 hover:text-content transition-colors"
+              className="p-1.5 rounded-md hover:bg-surface-100 hover:text-content transition-colors"
             >
               <BookmarkIcon className="w-4 h-4" />
             </button>
@@ -249,9 +286,28 @@ export function BrowserChrome({
               onClick={onOpenHistoryModal}
               title="History"
               aria-label="History"
-              className="p-1.5 rounded hover:bg-surface-100 hover:text-content transition-colors"
+              className="p-1.5 rounded-md hover:bg-surface-100 hover:text-content transition-colors"
             >
               <History className="w-4 h-4" />
+            </button>
+          )}
+
+          {/* Server Connection Status & Settings */}
+          {onOpenServerSettings && (
+            <button
+              onClick={onOpenServerSettings}
+              title={`Browser Server: ${isConnected ? 'Online' : 'Disconnected'} (${latencyMs}ms)`}
+              aria-label="Server Settings"
+              className={`p-1.5 rounded-md transition-colors flex items-center space-x-1 ${
+                isConnected
+                  ? 'text-emerald-600 hover:bg-emerald-50'
+                  : 'text-amber-600 hover:bg-amber-50'
+              }`}
+            >
+              <Server className="w-4 h-4" />
+              {latencyMs > 0 && isConnected && (
+                <span className="text-[10px] font-mono hidden md:inline">{latencyMs}ms</span>
+              )}
             </button>
           )}
 
@@ -260,7 +316,7 @@ export function BrowserChrome({
             onClick={toggleFullscreenLocal}
             title={isFullscreen ? 'Exit Fullscreen' : 'Enter Fullscreen'}
             aria-label="Fullscreen"
-            className="p-1.5 rounded hover:bg-surface-100 hover:text-content transition-colors"
+            className="p-1.5 rounded-md hover:bg-surface-100 hover:text-content transition-colors"
           >
             {isFullscreen ? (
               <Minimize2 className="w-4 h-4" />
@@ -268,10 +324,22 @@ export function BrowserChrome({
               <Maximize2 className="w-4 h-4" />
             )}
           </button>
+
+          {/* Exit / End Session */}
+          {onEndSession && (
+            <button
+              onClick={onEndSession}
+              title="Exit Session"
+              aria-label="Exit Session"
+              className="p-1.5 rounded-md text-content-muted hover:text-red-600 hover:bg-red-50 transition-colors ml-1"
+            >
+              <LogOut className="w-4 h-4" />
+            </button>
+          )}
         </div>
       </div>
 
-      {/* Bookmarks bar if any */}
+      {/* Bookmarks Bar if any */}
       {bookmarks.length > 0 && (
         <div className="flex items-center gap-1 px-3 py-1 bg-surface-50 border-t border-border/60 overflow-x-auto text-xs">
           {bookmarks.map((bm) => (
@@ -279,7 +347,7 @@ export function BrowserChrome({
               key={bm.id}
               onClick={() => onNavigate(bm.url)}
               title={bm.url}
-              className="flex items-center gap-1.5 px-2 py-0.5 rounded hover:bg-white text-content-secondary hover:text-content border border-transparent hover:border-border truncate max-w-[200px] shrink-0 transition-colors"
+              className="flex items-center gap-1.5 px-2 py-0.5 rounded-md hover:bg-white text-content-secondary hover:text-content border border-transparent hover:border-border truncate max-w-[200px] shrink-0 transition-colors"
             >
               <Globe className="w-3 h-3 text-content-muted shrink-0" />
               <span className="truncate">{bm.title || bm.url}</span>

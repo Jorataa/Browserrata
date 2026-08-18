@@ -34,7 +34,8 @@ async function main() {
 
   // 3. Launch Cloud Browser Session from Profiles
   console.log('=== [5/5] Testing Cloud Browser Session Launch ===');
-  await page.click('button:has-text("Launch Cloud Browser")');
+  const launchBtn = page.locator('button:has-text("Launch Browser"), button:has-text("Resume Session")').first();
+  await launchBtn.click();
 
   // Wait for canvas to appear and receive screencast
   await page.waitForSelector('canvas', { timeout: 10000 });

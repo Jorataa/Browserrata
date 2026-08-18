@@ -10,15 +10,17 @@ import {
   Cpu,
   UserCheck,
   Bookmark as BookmarkIcon,
+  Server,
 } from 'lucide-react';
 import { DEMO_URLS } from '../lib/constants';
 
 interface LandingHeroProps {
   onLaunch: (url: string) => void;
   onOpenProfiles: () => void;
+  onOpenServerSettings?: () => void;
 }
 
-export function LandingHero({ onLaunch, onOpenProfiles }: LandingHeroProps) {
+export function LandingHero({ onLaunch, onOpenProfiles, onOpenServerSettings }: LandingHeroProps) {
   const [url, setUrl] = useState('');
 
   const handleSubmit = (e: React.FormEvent) => {
@@ -27,28 +29,41 @@ export function LandingHero({ onLaunch, onOpenProfiles }: LandingHeroProps) {
   };
 
   return (
-    <div className="min-h-screen bg-background flex flex-col">
+    <div className="min-h-screen bg-background flex flex-col justify-between">
       {/* Header */}
       <header className="border-b border-border bg-white/80 backdrop-blur-md sticky top-0 z-30">
         <div className="max-w-5xl mx-auto px-6 h-14 flex items-center justify-between">
           <div className="flex items-center space-x-2.5">
-            <div className="w-8 h-8 rounded-lg bg-accent-blue flex items-center justify-center text-white">
+            <div className="w-8 h-8 rounded-lg bg-accent-blue flex items-center justify-center text-white shadow-xs">
               <Monitor className="w-4 h-4" />
             </div>
             <span className="font-semibold text-[15px] tracking-tight text-content">Browserrata</span>
           </div>
 
           <div className="flex items-center space-x-2 text-xs">
+            {onOpenServerSettings && (
+              <button
+                type="button"
+                onClick={onOpenServerSettings}
+                title="Browser Server Connection Settings"
+                className="flex items-center space-x-1.5 px-2.5 py-1.5 rounded-md text-content-secondary hover:text-content hover:bg-surface-100 transition-colors border border-border"
+              >
+                <Server className="w-3.5 h-3.5" />
+                <span className="hidden sm:inline">Server</span>
+              </button>
+            )}
             <button
+              type="button"
               onClick={onOpenProfiles}
               className="flex items-center space-x-1.5 px-3 py-1.5 rounded-md bg-surface-100 hover:bg-surface-200 text-content-secondary hover:text-content border border-border font-medium transition-colors"
             >
-              <UserCheck className="w-3.5 h-3.5" />
+              <UserCheck className="w-3.5 h-3.5 text-accent-blue" />
               <span>My Profiles</span>
             </button>
             <button
+              type="button"
               onClick={() => onLaunch(url.trim())}
-              className="px-3 py-1.5 bg-accent-blue hover:bg-blue-700 text-white rounded-md font-medium transition-colors"
+              className="px-3 py-1.5 bg-accent-blue hover:bg-blue-700 text-white rounded-md font-medium transition-colors shadow-xs"
             >
               Quick Launch
             </button>
@@ -57,10 +72,10 @@ export function LandingHero({ onLaunch, onOpenProfiles }: LandingHeroProps) {
       </header>
 
       {/* Hero Section */}
-      <main className="max-w-5xl mx-auto px-6 py-20 flex-1 flex flex-col items-center justify-center text-center">
+      <main className="max-w-5xl mx-auto px-6 py-16 flex-1 flex flex-col items-center justify-center text-center">
         {/* Badge */}
         <div className="inline-flex items-center space-x-2 px-3 py-1 rounded-full bg-emerald-50 border border-emerald-200 text-xs text-emerald-700 mb-8 font-medium">
-          <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
+          <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
           <span>Persistent Cloud Browser Environments</span>
         </div>
 
@@ -80,7 +95,7 @@ export function LandingHero({ onLaunch, onOpenProfiles }: LandingHeroProps) {
         <div className="w-full max-w-xl mt-10">
           <form
             onSubmit={handleSubmit}
-            className="p-1 bg-white rounded-xl border border-border shadow-sm flex flex-col sm:flex-row gap-1.5"
+            className="p-1 bg-white rounded-xl border border-border shadow-md flex flex-col sm:flex-row gap-1.5"
           >
             <div className="relative flex-1 flex items-center">
               <Globe className="w-4 h-4 text-content-muted absolute left-3.5 pointer-events-none" />
@@ -94,7 +109,7 @@ export function LandingHero({ onLaunch, onOpenProfiles }: LandingHeroProps) {
             </div>
             <button
               type="submit"
-              className="flex items-center justify-center space-x-2 px-5 py-2.5 bg-accent-blue hover:bg-blue-700 text-white font-medium text-sm rounded-lg transition-colors shrink-0"
+              className="flex items-center justify-center space-x-2 px-5 py-2.5 bg-accent-blue hover:bg-blue-700 text-white font-medium text-sm rounded-lg transition-colors shrink-0 shadow-xs"
             >
               <span>Launch Browser</span>
               <ArrowRight className="w-4 h-4" />
@@ -109,7 +124,7 @@ export function LandingHero({ onLaunch, onOpenProfiles }: LandingHeroProps) {
                 key={demo.name}
                 type="button"
                 onClick={() => setUrl(demo.url)}
-                className="px-2 py-0.5 rounded bg-surface-100 hover:bg-surface-200 text-content-secondary hover:text-content transition-colors border border-border font-mono text-[11px]"
+                className="px-2 py-0.5 rounded-md bg-surface-100 hover:bg-surface-200 text-content-secondary hover:text-content transition-colors border border-border font-mono text-[11px]"
               >
                 {demo.name}
               </button>
@@ -126,9 +141,9 @@ export function LandingHero({ onLaunch, onOpenProfiles }: LandingHeroProps) {
         </div>
 
         {/* Core Capabilities */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mt-20 text-left w-full">
-          <div className="p-5 rounded-lg bg-white border border-border hover:border-border-strong transition-colors">
-            <div className="w-8 h-8 rounded-md bg-blue-50 text-accent-blue flex items-center justify-center mb-3">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mt-16 text-left w-full">
+          <div className="p-5 rounded-xl bg-white border border-border hover:border-border-strong transition-colors shadow-xs">
+            <div className="w-8 h-8 rounded-lg bg-blue-50 text-accent-blue flex items-center justify-center mb-3">
               <Cpu className="w-4 h-4" />
             </div>
             <h3 className="text-sm font-semibold text-content">Remote Chromium</h3>
@@ -137,8 +152,8 @@ export function LandingHero({ onLaunch, onOpenProfiles }: LandingHeroProps) {
             </p>
           </div>
 
-          <div className="p-5 rounded-lg bg-white border border-border hover:border-border-strong transition-colors">
-            <div className="w-8 h-8 rounded-md bg-emerald-50 text-emerald-600 flex items-center justify-center mb-3">
+          <div className="p-5 rounded-xl bg-white border border-border hover:border-border-strong transition-colors shadow-xs">
+            <div className="w-8 h-8 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center mb-3">
               <UserCheck className="w-4 h-4" />
             </div>
             <h3 className="text-sm font-semibold text-content">Persistent Profiles</h3>
@@ -147,8 +162,8 @@ export function LandingHero({ onLaunch, onOpenProfiles }: LandingHeroProps) {
             </p>
           </div>
 
-          <div className="p-5 rounded-lg bg-white border border-border hover:border-border-strong transition-colors">
-            <div className="w-8 h-8 rounded-md bg-amber-50 text-amber-600 flex items-center justify-center mb-3">
+          <div className="p-5 rounded-xl bg-white border border-border hover:border-border-strong transition-colors shadow-xs">
+            <div className="w-8 h-8 rounded-lg bg-amber-50 text-amber-600 flex items-center justify-center mb-3">
               <BookmarkIcon className="w-4 h-4" />
             </div>
             <h3 className="text-sm font-semibold text-content">Bookmarks & History</h3>
@@ -157,8 +172,8 @@ export function LandingHero({ onLaunch, onOpenProfiles }: LandingHeroProps) {
             </p>
           </div>
 
-          <div className="p-5 rounded-lg bg-white border border-border hover:border-border-strong transition-colors">
-            <div className="w-8 h-8 rounded-md bg-blue-50 text-accent-blue flex items-center justify-center mb-3">
+          <div className="p-5 rounded-xl bg-white border border-border hover:border-border-strong transition-colors shadow-xs">
+            <div className="w-8 h-8 rounded-lg bg-blue-50 text-accent-blue flex items-center justify-center mb-3">
               <Zap className="w-4 h-4" />
             </div>
             <h3 className="text-sm font-semibold text-content">Low Latency Stream</h3>
@@ -169,7 +184,7 @@ export function LandingHero({ onLaunch, onOpenProfiles }: LandingHeroProps) {
         </div>
 
         {/* Security Note */}
-        <div className="mt-12 text-left w-full p-5 rounded-lg bg-white border border-border">
+        <div className="mt-10 text-left w-full p-5 rounded-xl bg-white border border-border shadow-xs">
           <div className="flex items-center space-x-2 mb-2">
             <Shield className="w-4 h-4 text-emerald-600" />
             <h3 className="text-sm font-semibold text-content">Security & Isolation</h3>

@@ -9,7 +9,9 @@ import { PasteModal } from './PasteModal';
 import { HistoryModal } from './HistoryModal';
 import { BookmarksModal } from './BookmarksModal';
 import { FileUploadModal } from './FileUploadModal';
+import { ServerSettingsModal } from './ServerSettingsModal';
 import { ViewportSize } from '@browserrata/shared';
+import { getApiBaseUrl } from '../lib/wsUrl';
 
 interface SessionWorkspaceProps {
   sessionId?: string;
@@ -27,9 +29,10 @@ export function SessionWorkspace({
   const [isPasteModalOpen, setIsPasteModalOpen] = useState(false);
   const [isHistoryModalOpen, setIsHistoryModalOpen] = useState(false);
   const [isBookmarksModalOpen, setIsBookmarksModalOpen] = useState(false);
+  const [isServerSettingsOpen, setIsServerSettingsOpen] = useState(false);
   const [isFullscreen, setIsFullscreen] = useState(false);
 
-  const { fetchHistory, clearHistory, deleteProfile } = useProfiles();
+  const { fetchHistory, clearHistory } = useProfiles();
 
   const {
     status,
@@ -81,7 +84,8 @@ export function SessionWorkspace({
 
   const handleDeleteBookmark = useCallback(
     async (profId: string, bookmarkId: string) => {
-      const res = await fetch(`/api/profiles/${profId}/bookmarks/${bookmarkId}`, {
+      const apiBase = getApiBaseUrl();
+      const res = await fetch(`${apiBase}/api/profiles/${profId}/bookmarks/${bookmarkId}`, {
         method: 'DELETE',
       });
       return res.ok;
@@ -124,15 +128,9 @@ export function SessionWorkspace({
         onOpenUploadModal={() => openUploadModal(false)}
         onOpenHistoryModal={() => setIsHistoryModalOpen(true)}
         onOpenBookmarksModal={() => setIsBookmarksModalOpen(true)}
+        onOpenServerSettings={() => setIsServerSettingsOpen(true)}
         onToggleFullscreen={handleToggleFullscreen}
       />
-
-      {/* Subtle Loading Indicator Banner */}
-      {navigation.isLoading && (
-        <div className="bg-slate-900 text-slate-300 text-[11px] font-mono py-0.5 px-3 text-center tracking-widest shrink-0 select-none border-b border-slate-800">
-          ──────────── loading ────────────
-        </div>
-      )}
 
       {/* Main Remote Viewport Canvas */}
       <BrowserViewport
@@ -146,6 +144,8 @@ export function SessionWorkspace({
         onKeyboardEvent={sendKeyboardEvent}
         onReconnect={handleReconnect}
         onNavigate={navigate}
+        onOpenSettings={() => setIsServerSettingsOpen(true)}
+        onExit={onExit || handleEndSession}
       />
 
       {/* Modals & Drawers */}
@@ -178,6 +178,12 @@ export function SessionWorkspace({
         onClose={() => setIsBookmarksModalOpen(false)}
         onNavigate={navigate}
         onDeleteBookmark={handleDeleteBookmark}
+      />
+
+      <ServerSettingsModal
+        isOpen={isServerSettingsOpen}
+        onClose={() => setIsServerSettingsOpen(false)}
+        onEndpointChanged={handleReconnect}
       />
     </div>
   );

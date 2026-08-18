@@ -18,12 +18,13 @@ async function verifyFullCloudBrowser() {
     // 2. Navigate to Profiles View
     console.log('[2/5] Navigating to My Profiles Hub...');
     await page.click('button:has-text("My Profiles")');
-    await page.waitForSelector('text=Cloud Profiles', { timeout: 8000 });
+    await page.waitForSelector('text=Cloud Browser Profiles', { timeout: 8000 });
     console.log('[2/5] Profiles Hub loaded. Found existing persistent profiles.');
 
     // 3. Launch Persistent Cloud Browser Session
     console.log('[3/5] Launching Cloud Browser session...');
-    await page.click('button:has-text("Launch Cloud Browser")');
+    const launchBtn = page.locator('button:has-text("Launch Browser"), button:has-text("Resume Session")').first();
+    await launchBtn.click();
 
     // Wait for canvas to appear
     await page.waitForSelector('canvas', { timeout: 15000 });
@@ -39,10 +40,10 @@ async function verifyFullCloudBrowser() {
 
     // 5. Verify Bug #1 Fix: Test File Upload Modal
     console.log('[5/5] Testing Image / File Upload modal...');
-    const uploadButton = page.locator('button[title*="Upload Picture"]');
+    const uploadButton = page.locator('button[title*="Upload"]').first();
     if (await uploadButton.isVisible()) {
       await uploadButton.click();
-      await page.waitForSelector('text=Upload File to Remote Browser', { timeout: 5000 });
+      await page.waitForSelector('text=Upload File to Browser', { timeout: 5000 });
       console.log('[5/5] File Upload modal opened successfully.');
 
       // Close modal

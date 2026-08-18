@@ -14,6 +14,7 @@ import {
   Monitor,
   Globe,
   ArrowLeft,
+  Server,
 } from 'lucide-react';
 import { BrowserProfile } from '@browserrata/shared';
 import { DEMO_URLS } from '../lib/constants';
@@ -27,6 +28,7 @@ interface ProfilesViewProps {
   onUpdateProfile: (profileId: string, updates: { name?: string; color?: string }) => Promise<BrowserProfile>;
   onDeleteProfile: (profileId: string) => Promise<boolean>;
   onBackToLanding: () => void;
+  onOpenServerSettings?: () => void;
 }
 
 const COLOR_OPTIONS = [
@@ -47,6 +49,7 @@ export function ProfilesView({
   onUpdateProfile,
   onDeleteProfile,
   onBackToLanding,
+  onOpenServerSettings,
 }: ProfilesViewProps) {
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
   const [editingProfile, setEditingProfile] = useState<BrowserProfile | null>(null);
@@ -95,40 +98,53 @@ export function ProfilesView({
   };
 
   return (
-    <div className="min-h-screen bg-background flex flex-col">
+    <div className="min-h-screen bg-background flex flex-col justify-between">
       {/* Header */}
       <header className="border-b border-border bg-white/80 backdrop-blur-md sticky top-0 z-30">
         <div className="max-w-5xl mx-auto px-6 h-14 flex items-center justify-between">
           <div className="flex items-center space-x-3">
             <button
               onClick={onBackToLanding}
-              className="p-1.5 text-content-secondary hover:text-content rounded hover:bg-surface-100 transition-colors"
+              className="p-1.5 text-content-secondary hover:text-content rounded-md hover:bg-surface-100 transition-colors"
               title="Back to Landing Page"
             >
               <ArrowLeft className="w-4 h-4" />
             </button>
             <div className="flex items-center space-x-2">
-              <div className="w-8 h-8 rounded-lg bg-accent-blue flex items-center justify-center text-white">
+              <div className="w-8 h-8 rounded-lg bg-accent-blue flex items-center justify-center text-white shadow-xs">
                 <Monitor className="w-4 h-4" />
               </div>
               <span className="font-semibold text-[15px] tracking-tight text-content">Browserrata</span>
-              <span className="text-[10px] uppercase font-mono px-1.5 py-0.5 rounded bg-blue-50 text-accent-blue border border-blue-200">
-                Cloud Profiles
+              <span className="text-[10px] uppercase font-mono px-1.5 py-0.5 rounded-md bg-blue-50 text-accent-blue border border-blue-200">
+                Profiles
               </span>
             </div>
           </div>
 
-          <button
-            onClick={() => {
-              setNewProfileName('');
-              setSelectedColor(COLOR_OPTIONS[0]);
-              setIsCreateModalOpen(true);
-            }}
-            className="flex items-center space-x-1.5 px-3 py-1.5 bg-accent-blue hover:bg-blue-700 text-white rounded-md text-xs font-medium transition-colors"
-          >
-            <Plus className="w-3.5 h-3.5" />
-            <span>New Profile</span>
-          </button>
+          <div className="flex items-center space-x-2">
+            {onOpenServerSettings && (
+              <button
+                type="button"
+                onClick={onOpenServerSettings}
+                title="Browser Server Connection Settings"
+                className="flex items-center space-x-1.5 px-2.5 py-1.5 rounded-md text-content-secondary hover:text-content hover:bg-surface-100 transition-colors border border-border text-xs"
+              >
+                <Server className="w-3.5 h-3.5" />
+                <span className="hidden sm:inline">Server</span>
+              </button>
+            )}
+            <button
+              onClick={() => {
+                setNewProfileName('');
+                setSelectedColor(COLOR_OPTIONS[0]);
+                setIsCreateModalOpen(true);
+              }}
+              className="flex items-center space-x-1.5 px-3 py-1.5 bg-accent-blue hover:bg-blue-700 text-white rounded-md text-xs font-medium transition-colors shadow-xs"
+            >
+              <Plus className="w-3.5 h-3.5" />
+              <span>New Profile</span>
+            </button>
+          </div>
         </div>
       </header>
 
@@ -144,7 +160,7 @@ export function ProfilesView({
           </div>
 
           {/* Quick Launch Target URL input */}
-          <div className="flex items-center space-x-2 bg-white p-1.5 rounded-lg border border-border text-xs max-w-md w-full sm:w-auto">
+          <div className="flex items-center space-x-2 bg-white p-1.5 rounded-lg border border-border text-xs max-w-md w-full sm:w-auto shadow-xs">
             <Globe className="w-3.5 h-3.5 text-content-muted ml-1 shrink-0" />
             <input
               type="text"
@@ -160,13 +176,13 @@ export function ProfilesView({
         {isLoading ? (
           <div className="py-24 text-center text-xs text-content-muted">Loading cloud profiles...</div>
         ) : profiles.length === 0 ? (
-          <div className="py-24 text-center border border-dashed border-border rounded-xl p-8">
+          <div className="py-20 text-center border border-dashed border-border rounded-xl p-8 bg-white shadow-xs">
             <User className="w-8 h-8 text-content-muted mx-auto mb-2" />
             <p className="text-sm font-medium text-content">No profiles found</p>
             <p className="text-xs text-content-secondary mt-1">Create your first persistent cloud browser profile to get started.</p>
             <button
               onClick={() => setIsCreateModalOpen(true)}
-              className="mt-4 px-4 py-2 bg-accent-blue hover:bg-blue-700 text-white rounded-md text-xs font-medium transition-colors"
+              className="mt-4 px-4 py-2 bg-accent-blue hover:bg-blue-700 text-white rounded-md text-xs font-medium transition-colors shadow-xs"
             >
               Create Profile
             </button>
@@ -176,14 +192,14 @@ export function ProfilesView({
             {profiles.map((profile) => (
               <div
                 key={profile.id}
-                className="bg-white hover:bg-surface-50 border border-border hover:border-border-strong rounded-xl p-5 flex flex-col justify-between transition-all group relative"
+                className="bg-white hover:bg-surface-50 border border-border hover:border-border-strong rounded-xl p-5 flex flex-col justify-between transition-all group relative shadow-xs"
               >
                 <div>
                   {/* Top Bar */}
                   <div className="flex items-center justify-between mb-4">
                     <div className="flex items-center space-x-3">
                       <div
-                        className="w-9 h-9 rounded-lg flex items-center justify-center font-bold text-white text-sm"
+                        className="w-9 h-9 rounded-lg flex items-center justify-center font-bold text-white text-sm shadow-xs"
                         style={{ backgroundColor: profile.color || '#2563eb' }}
                       >
                         {profile.name.charAt(0).toUpperCase()}
@@ -205,7 +221,7 @@ export function ProfilesView({
                         onClick={() =>
                           setMenuOpenId(menuOpenId === profile.id ? null : profile.id)
                         }
-                        className="p-1 text-content-muted hover:text-content rounded hover:bg-surface-100 transition-colors"
+                        className="p-1 text-content-muted hover:text-content rounded-md hover:bg-surface-100 transition-colors"
                       >
                         <MoreVertical className="w-4 h-4" />
                       </button>
@@ -248,7 +264,7 @@ export function ProfilesView({
                         }`}
                       />
                       <span className={profile.isActive ? 'text-emerald-600 font-medium' : 'text-content-secondary'}>
-                        {profile.isActive ? 'Active Session Running' : 'Saved to Cloud (24/7)'}
+                        {profile.isActive ? 'Active Session Running' : 'Saved to Cloud'}
                       </span>
                     </div>
 
@@ -283,7 +299,7 @@ export function ProfilesView({
                 <div className="flex items-center space-x-2 mt-2">
                   <button
                     onClick={() => onLaunchProfile(profile.id, customUrl.trim() || undefined)}
-                    className="flex-1 flex items-center justify-center space-x-2 py-2 bg-accent-blue hover:bg-blue-700 text-white rounded-lg text-xs font-medium transition-colors"
+                    className="flex-1 flex items-center justify-center space-x-2 py-2 bg-accent-blue hover:bg-blue-700 text-white rounded-lg text-xs font-medium transition-colors shadow-xs"
                   >
                     <span>{profile.isActive ? 'Resume Session' : 'Launch Browser'}</span>
                     <ArrowRight className="w-3.5 h-3.5" />
@@ -295,7 +311,7 @@ export function ProfilesView({
                         await onStopProfile(profile.id);
                       }}
                       title="Stop Chromium process (Saves all profile data)"
-                      className="px-2.5 py-2 bg-surface-200 hover:bg-surface-300 text-amber-600 border border-amber-300 rounded-lg text-xs font-medium transition-colors"
+                      className="px-2.5 py-2 bg-surface-200 hover:bg-surface-300 text-amber-700 border border-amber-300 rounded-lg text-xs font-medium transition-colors"
                     >
                       Stop
                     </button>
@@ -310,7 +326,7 @@ export function ProfilesView({
       {/* Create / Edit Profile Modal */}
       {(isCreateModalOpen || editingProfile) && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-sm p-4">
-          <div className="bg-white border border-border rounded-xl shadow-lg w-full max-w-md overflow-hidden">
+          <div className="bg-white border border-border rounded-xl shadow-xl w-full max-w-md overflow-hidden">
             <div className="px-5 py-4 border-b border-border bg-surface-50 flex items-center justify-between">
               <h3 className="text-sm font-semibold text-content">
                 {editingProfile ? 'Edit Profile' : 'Create New Browser Profile'}
@@ -358,7 +374,7 @@ export function ProfilesView({
                       style={{ backgroundColor: color }}
                       className={`w-7 h-7 rounded-full border-2 transition-all ${
                         selectedColor === color
-                          ? 'border-content scale-110'
+                          ? 'border-content scale-110 shadow-xs'
                           : 'border-transparent opacity-80 hover:opacity-100'
                       }`}
                     />
@@ -373,14 +389,14 @@ export function ProfilesView({
                     setIsCreateModalOpen(false);
                     setEditingProfile(null);
                   }}
-                  className="px-3 py-1.5 text-xs font-medium text-content-secondary hover:bg-surface-100 rounded transition-colors"
+                  className="px-3 py-1.5 text-xs font-medium text-content-secondary hover:bg-surface-100 rounded-md transition-colors"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={!newProfileName.trim()}
-                  className="px-4 py-1.5 bg-accent-blue hover:bg-blue-700 disabled:bg-surface-200 disabled:text-content-muted text-white text-xs font-medium rounded transition-colors"
+                  className="px-4 py-1.5 bg-accent-blue hover:bg-blue-700 disabled:bg-surface-200 disabled:text-content-muted text-white text-xs font-medium rounded-md transition-colors shadow-xs"
                 >
                   {editingProfile ? 'Save Changes' : 'Create Profile'}
                 </button>

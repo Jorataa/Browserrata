@@ -4,6 +4,7 @@ import React, { useState, useCallback } from 'react';
 import { LandingHero } from '../components/LandingHero';
 import { ProfilesView } from '../components/ProfilesView';
 import { SessionWorkspace } from '../components/SessionWorkspace';
+import { ServerSettingsModal } from '../components/ServerSettingsModal';
 import { useProfiles } from '../hooks/useProfiles';
 
 type AppView = 'landing' | 'profiles' | 'session';
@@ -12,6 +13,7 @@ export default function HomePage() {
   const [view, setView] = useState<AppView>('landing');
   const [sessionProfileId, setSessionProfileId] = useState<string | undefined>();
   const [sessionUrl, setSessionUrl] = useState<string | undefined>();
+  const [isServerSettingsOpen, setIsServerSettingsOpen] = useState(false);
 
   const {
     profiles,
@@ -42,35 +44,43 @@ export default function HomePage() {
     refreshProfiles();
   }, [refreshProfiles]);
 
-  if (view === 'session') {
-    return (
-      <SessionWorkspace
-        profileId={sessionProfileId}
-        initialUrl={sessionUrl}
-        onExit={handleExitSession}
-      />
-    );
-  }
-
-  if (view === 'profiles') {
-    return (
-      <ProfilesView
-        profiles={profiles}
-        isLoading={profilesLoading}
-        onLaunchProfile={handleLaunchProfile}
-        onStopProfile={stopProfile}
-        onCreateProfile={createProfile}
-        onUpdateProfile={updateProfile}
-        onDeleteProfile={deleteProfile}
-        onBackToLanding={() => setView('landing')}
-      />
-    );
-  }
-
   return (
-    <LandingHero
-      onLaunch={handleLaunch}
-      onOpenProfiles={() => setView('profiles')}
-    />
+    <>
+      {view === 'session' && (
+        <SessionWorkspace
+          profileId={sessionProfileId}
+          initialUrl={sessionUrl}
+          onExit={handleExitSession}
+        />
+      )}
+
+      {view === 'profiles' && (
+        <ProfilesView
+          profiles={profiles}
+          isLoading={profilesLoading}
+          onLaunchProfile={handleLaunchProfile}
+          onStopProfile={stopProfile}
+          onCreateProfile={createProfile}
+          onUpdateProfile={updateProfile}
+          onDeleteProfile={deleteProfile}
+          onBackToLanding={() => setView('landing')}
+          onOpenServerSettings={() => setIsServerSettingsOpen(true)}
+        />
+      )}
+
+      {view === 'landing' && (
+        <LandingHero
+          onLaunch={handleLaunch}
+          onOpenProfiles={() => setView('profiles')}
+          onOpenServerSettings={() => setIsServerSettingsOpen(true)}
+        />
+      )}
+
+      <ServerSettingsModal
+        isOpen={isServerSettingsOpen}
+        onClose={() => setIsServerSettingsOpen(false)}
+        onEndpointChanged={refreshProfiles}
+      />
+    </>
   );
 }

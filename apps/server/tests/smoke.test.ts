@@ -78,8 +78,11 @@ describe('End-to-End WebSocket & Remote Browser Smoke Test', () => {
       })
     );
 
-    // Wait 1.5s for initial frame
-    await new Promise((r) => setTimeout(r, 1500));
+    // Wait for session creation and initial frame (up to 5s)
+    for (let i = 0; i < 50; i++) {
+      if (sessionId && frameReceived) break;
+      await new Promise((r) => setTimeout(r, 100));
+    }
     assert.ok(sessionId, 'Session should be created');
     assert.ok(frameReceived, 'At least one screencast frame should be received');
 

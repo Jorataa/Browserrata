@@ -1,0 +1,10 @@
+node_modules
+**/node_modules
+apps/web
+.git
+.next
+dist
+*.log
+.env
+.env.production
+data/

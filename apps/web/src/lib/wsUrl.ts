@@ -1,5 +1,13 @@
 export const STORAGE_KEY_CUSTOM_SERVER = 'browserrata_custom_server_endpoint';
 
+// Hardcoded fallback: used only when NEXT_PUBLIC_WS_URL/NEXT_PUBLIC_API_URL are not
+// available at runtime (Vercel's vercel.json "env" does not reliably inline
+// NEXT_PUBLIC_* into the Next.js client build — dashboard Project Settings env vars
+// are the only fully reliable path, but this constant guards against that gap so the
+// app never silently falls back to same-origin, which is never a valid backend).
+const PRODUCTION_BACKEND_WS = 'wss://browserrata-backend-production.up.railway.app/ws';
+const PRODUCTION_BACKEND_API = 'https://browserrata-backend-production.up.railway.app';
+
 export function getCustomServerEndpoint(): string | null {
   if (typeof window === 'undefined') return null;
   try {
@@ -31,7 +39,7 @@ export function setCustomServerEndpoint(endpoint: string | null): void {
 
 export function getDefaultWsUrl(): string {
   if (typeof window === 'undefined') {
-    return process.env.NEXT_PUBLIC_WS_URL || 'ws://localhost:3001/ws';
+    return process.env.NEXT_PUBLIC_WS_URL || PRODUCTION_BACKEND_WS;
   }
 
   // 1. Custom configured server endpoint
@@ -76,13 +84,19 @@ export function getDefaultWsUrl(): string {
     return `${wsProtocol}//${hostname}:3001/ws`;
   }
 
-  // 5. Default: connect to /ws on the current origin (e.g. port 3001 unified server or tunnel)
+  // 5. Vercel deployments never host the backend themselves — same-origin would
+  // point back at Vercel and always fail. Use the known production backend.
+  if (hostname.endsWith('.vercel.app')) {
+    return PRODUCTION_BACKEND_WS;
+  }
+
+  // 6. Default: connect to /ws on the current origin (e.g. port 3001 unified server or tunnel)
   return `${wsProtocol}//${host}/ws`;
 }
 
 export function getApiBaseUrl(): string {
   if (typeof window === 'undefined') {
-    return process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001';
+    return process.env.NEXT_PUBLIC_API_URL || PRODUCTION_BACKEND_API;
   }
 
   // 1. Custom configured server endpoint
@@ -123,6 +137,12 @@ export function getApiBaseUrl(): string {
     return `${protocol}//${hostname}:3001`;
   }
 
-  // 5. Default: same origin
+  // 5. Vercel deployments never host the backend themselves — same-origin would
+  // point back at Vercel and always fail. Use the known production backend.
+  if (hostname.endsWith('.vercel.app')) {
+    return PRODUCTION_BACKEND_API;
+  }
+
+  // 6. Default: same origin
   return `${protocol}//${host}`;
 }

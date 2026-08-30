@@ -939,17 +939,17 @@ export class BrowserSession {
 
       // 4. Schedule automatic temporary file deletion after injection (5 seconds delay)
       setTimeout(async () => {
-        for (const f of savedFiles) {
-          await fileUploadManager.cleanupFile(f.filePath).catch(() => {});
-        }
+        await Promise.all(
+          savedFiles.map((f) => fileUploadManager.cleanupFile(f.filePath).catch(() => {}))
+        );
       }, 5000);
 
       return uploadedInfos;
     } catch (err) {
       // Clean up any files saved before error
-      for (const f of savedFiles) {
-        await fileUploadManager.cleanupFile(f.filePath).catch(() => {});
-      }
+      await Promise.all(
+        savedFiles.map((f) => fileUploadManager.cleanupFile(f.filePath).catch(() => {}))
+      );
       throw err;
     }
   }

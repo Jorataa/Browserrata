@@ -117,16 +117,12 @@ export class FileSystemProfileStorage implements IProfileStorage {
   public async listProfiles(): Promise<BrowserProfile[]> {
     try {
       const entries = await fs.readdir(this.baseDir, { withFileTypes: true });
-      const profiles: BrowserProfile[] = [];
+      const promises = entries
+        .filter((entry) => entry.isDirectory())
+        .map((entry) => this.getProfile(entry.name));
 
-      for (const entry of entries) {
-        if (entry.isDirectory()) {
-          const profile = await this.getProfile(entry.name);
-          if (profile) {
-            profiles.push(profile);
-          }
-        }
-      }
+      const results = await Promise.all(promises);
+      const profiles = results.filter((profile): profile is BrowserProfile => profile !== null);
 
       // Sort by lastUsedAt descending
       return profiles.sort((a, b) => b.lastUsedAt - a.lastUsedAt);

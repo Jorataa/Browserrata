@@ -895,7 +895,7 @@ export class BrowserSession {
 
     try {
       // 1. Save and validate all files in isolated temporary session upload dir
-      for (const file of files) {
+      const uploadPromises = files.map(async (file) => {
         const result = await fileUploadManager.saveUploadedFile(
           this.sessionId,
           file.originalName,
@@ -903,12 +903,21 @@ export class BrowserSession {
           file.mimeType
         );
         const mime = file.mimeType || 'application/octet-stream';
-        savedFiles.push({ ...result, mimeType: mime });
-        uploadedInfos.push({
-          name: file.originalName,
-          size: result.size,
-          mimeType: mime,
-        });
+        return {
+          savedFile: { ...result, mimeType: mime },
+          uploadedInfo: {
+            name: file.originalName,
+            size: result.size,
+            mimeType: mime,
+          },
+        };
+      });
+
+      const results = await Promise.all(uploadPromises);
+
+      for (const result of results) {
+        savedFiles.push(result.savedFile);
+        uploadedInfos.push(result.uploadedInfo);
       }
 
       const filePaths = savedFiles.map((f) => f.filePath);
